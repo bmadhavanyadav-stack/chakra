@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Naruto Jutsu Detector</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js"></script>
+
+<style>
+body{
+background:black;
+color:white;
+text-align:center;
+font-family:sans-serif;
+}
+
+#canvas{
+border:2px solid cyan;
+}
+</style>
+</head>
+
+<body>
+
+<h2 id="jutsu">Show a Jutsu Hand Sign</h2>
+
+<video id="video" style="display:none"></video>
+<canvas id="canvas"></canvas>
+
+<script>
+
+const video = document.getElementById("video")
+const canvas = document.getElementById("canvas")
+const ctx = canvas.getContext("2d")
+
+canvas.width = 640
+canvas.height = 480
+
+
+/* ---------------- JUTSU DETECTION ---------------- */
+
+function detectJutsu(landmarks){
+
+let thumb = landmarks[4].y
+let index = landmarks[8].y
+
+if(index < thumb){
+return "Fireball Jutsu 🔥"
+}else{
+return "Shadow Clone Jutsu 👥"
+}
+
+}
+
+
+/* ---------------- THREE JS CHAKRA ---------------- */
+
+let scene = new THREE.Scene()
+
+let camera3d = new THREE.PerspectiveCamera(
+75,
+canvas.width/canvas.height,
+0.1,
+1000
+)
+
+let renderer = new THREE.WebGLRenderer({
+canvas:canvas,
+alpha:true
+})
+
+renderer.setSize(canvas.width,canvas.height)
+
+let geometry = new THREE.SphereGeometry(1,32,32)
+
+let material = new THREE.MeshBasicMaterial({
+color:0x00ffff,
+wireframe:true
+})
+
+let chakra = new THREE.Mesh(geometry,material)
+
+scene.add(chakra)
+
+camera3d.position.z = 5
+
+
+function animate(){
+
+requestAnimationFrame(animate)
+
+chakra.rotation.x += 0.02
+chakra.rotation.y += 0.02
+
+renderer.render(scene,camera3d)
+
+}
+
+animate()
+
+
+/* ---------------- MEDIAPIPE RESULTS ---------------- */
+
+function onResults(results){
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+ctx.drawImage(results.image,0,0,canvas.width,canvas.height)
+
+if(results.multiHandLandmarks){
+
+for(const landmarks of results.multiHandLandmarks){
+
+for(const point of landmarks){
+
+ctx.beginPath()
+ctx.arc(point.x*640, point.y*480,5,0,2*Math.PI)
+ctx.fillStyle="cyan"
+ctx.fill()
+
+}
+
+let jutsu = detectJutsu(landmarks)
+
+document.getElementById("jutsu").innerText = jutsu
+
+
+/* change chakra power */
+
+if(jutsu === "Fireball Jutsu 🔥"){
+chakra.material.color.set(0xff4500)
+chakra.scale.set(1.5,1.5,1.5)
+}
+
+if(jutsu === "Shadow Clone Jutsu 👥"){
+chakra.material.color.set(0x00ffff)
+chakra.scale.set(1,1,1)
+}
+
+}
+
+}
+
+}
+
+
+/* ---------------- MEDIAPIPE HANDS ---------------- */
+
+const hands = new Hands({
+locateFile:(file)=>{
+return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+}
+})
+
+hands.setOptions({
+maxNumHands:1,
+modelComplexity:1,
+minDetectionConfidence:0.7,
+minTrackingConfidence:0.5
+})
+
+hands.onResults(onResults)
+
+
+/* ---------------- CAMERA ---------------- */
+
+const camera = new Camera(video,{
+onFrame:async()=>{
+await hands.send({image:video})
+},
+width:640,
+height:480
+})
+
+camera.start()
+
+</script>
+
+</body>
+</html>
