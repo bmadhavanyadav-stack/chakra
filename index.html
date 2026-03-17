@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js"></script>
 
 <style>
+
 body{
 background:black;
 color:white;
@@ -15,9 +16,28 @@ text-align:center;
 font-family:sans-serif;
 }
 
-#canvas{
-border:2px solid cyan;
+#container{
+position:relative;
+width:640px;
+margin:auto;
 }
+
+#canvas{
+position:absolute;
+left:0;
+top:0;
+border:2px solid cyan;
+z-index:1;
+}
+
+#threeCanvas{
+position:absolute;
+left:0;
+top:0;
+pointer-events:none;
+z-index:2;
+}
+
 </style>
 </head>
 
@@ -25,17 +45,20 @@ border:2px solid cyan;
 
 <h2 id="jutsu">Show a Jutsu Hand Sign</h2>
 
+<div id="container">
+
 <video id="video" style="display:none"></video>
-<canvas id="canvas"></canvas>
+
+<canvas id="canvas" width="640" height="480"></canvas>
+<canvas id="threeCanvas" width="640" height="480"></canvas>
+
+</div>
 
 <script>
 
 const video = document.getElementById("video")
 const canvas = document.getElementById("canvas")
 const ctx = canvas.getContext("2d")
-
-canvas.width = 640
-canvas.height = 480
 
 
 /* ---------------- JUTSU DETECTION ---------------- */
@@ -60,17 +83,17 @@ let scene = new THREE.Scene()
 
 let camera3d = new THREE.PerspectiveCamera(
 75,
-canvas.width/canvas.height,
+640/480,
 0.1,
 1000
 )
 
 let renderer = new THREE.WebGLRenderer({
-canvas:canvas,
+canvas:document.getElementById("threeCanvas"),
 alpha:true
 })
 
-renderer.setSize(canvas.width,canvas.height)
+renderer.setSize(640,480)
 
 let geometry = new THREE.SphereGeometry(1,32,32)
 
@@ -104,9 +127,9 @@ animate()
 
 function onResults(results){
 
-ctx.clearRect(0,0,canvas.width,canvas.height)
+ctx.clearRect(0,0,640,480)
 
-ctx.drawImage(results.image,0,0,canvas.width,canvas.height)
+ctx.drawImage(results.image,0,0,640,480)
 
 if(results.multiHandLandmarks){
 
@@ -126,16 +149,18 @@ let jutsu = detectJutsu(landmarks)
 document.getElementById("jutsu").innerText = jutsu
 
 
-/* change chakra power */
-
 if(jutsu === "Fireball Jutsu 🔥"){
+
 chakra.material.color.set(0xff4500)
-chakra.scale.set(1.5,1.5,1.5)
+chakra.scale.set(1.6,1.6,1.6)
+
 }
 
 if(jutsu === "Shadow Clone Jutsu 👥"){
+
 chakra.material.color.set(0x00ffff)
 chakra.scale.set(1,1,1)
+
 }
 
 }
